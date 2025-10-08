@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The Daily Login — Mini Auth (single file)</title>
+
+<!-- Optional: nicer font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#f6f8fb;
+  --card:#ffffff;
+  --muted:#6b7280;
+  --accent:#2b6df6;
+  --accent-600:#2356d1;
+  --danger:#e74c3c;
+  --glass: rgba(16,24,40,0.06);
+  --radius:12px;
+  --max-width:980px;
+  font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,#eef4ff,#fbfcff);color:#111}
+.container{width:calc(100% - 40px);max-width:var(--max-width);margin:0 auto}
+.site-header{padding:18px 0}
+.header-inner{display:flex;align-items:center;justify-content:space-between}
+.brand .logo{font-weight:700;color:var(--accent-600);font-size:18px}
+.brand .tag{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.nav-links{display:flex;align-items:center;gap:8px}
+.nav-links button{background:transparent;border:1px solid var(--glass);padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13px}
+.nav-links button:hover{background:#fff;box-shadow:0 6px 18px rgba(30,40,80,0.04)}
+/* primary nav button (Login/Register) */
+.nav-links .primary {
+  background: var(--accent);
+  color: white;
+  border: 0;
+  box-shadow: 0 8px 20px rgba(43,109,246,0.12);
+}
+.main{padding:16px 0 40px;min-height:calc(100vh - 160px)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0.96));border-radius:var(--radius);padding:28px;box-shadow:0 10px 30px rgba(16,24,40,0.06);margin-top:12px}
+.title{margin:0 0 8px;font-size:22px}
+.lead{margin:0 0 18px;color:var(--muted)}
+.hero-actions{display:flex;gap:10px;margin-top:14px;align-items:center}
+.hero-actions .primary {
+  background: var(--accent);
+  color: white;
+  border: 0;
+}
+.page{max-width:760px;margin:0 auto}
+.form-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+label{display:flex;flex-direction:column;gap:8px;font-size:14px;color:#111827}
+label span{font-weight:600;font-size:13px;color:#111827}
+input,select{padding:10px 12px;border-radius:8px;border:1px solid #e6e9ef;background:#fff;font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 6px 18px rgba(43,109,246,0.08)}
+button{padding:9px 12px;border-radius:10px;border:0;background:var(--accent);color:white;cursor:pointer;font-weight:600;font-size:14px;box-shadow:0 6px 18px rgba(43,109,246,0.08)}
+button.ghost{background:transparent;border:1px solid var(--glass);color:#111827;box-shadow:none}
+button.danger{background:var(--danger);box-shadow:0 6px 18px rgba(231,76,60,0.08)}
+.form-actions{display:flex;gap:10px;margin-top:6px}
+.msg{margin-top:10px;color:var(--muted);font-size:13px}
+.table-wrap{overflow:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;min-width:480px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--glass);font-size:14px}
+thead th{color:var(--muted);font-weight:600;font-size:13px}
+.profile-info p{margin:6px 0}
+.footer{margin-top:18px;padding-top:8px;border-top:1px dashed rgba(16,24,40,0.03)}
+.footer-inner{padding:12px 0;text-align:center;color:var(--muted);font-size:13px}
+@media (min-width:720px){.form-grid{grid-template-columns:1fr 1fr}.form-grid label:last-child{grid-column:1/-1}}
+@media (max-width:719px){.hero-actions{flex-direction:column;align-items:stretch}.form-actions{flex-direction:column}}
+.hidden{display:none}
+.role-badge{display:inline-block;padding:4px 8px;border-radius:999px;background:var(--glass);font-size:12px;margin-left:8px}
+small.tag{opacity:0.8}
+code{background:rgba(0,0,0,0.03);padding:2px 6px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="brand">
+      <span class="logo">The Daily Login</span>
+      <small class="tag">sample authentication demo</small>
+    </div>
+    <div id="nav-links" class="nav-links"></div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="container">
+    <div class="card" id="card-root">
+
+      <!-- Home -->
+      <section id="home" class="page">
+        <h1 class="title">Welcome to The Daily Login</h1>
+        <p class="lead">A simple frontend demo of registration, login, session and role-based UI. For learning purposes only.</p>
+        <div class="hero-actions">
+          <button class="primary" onclick="navigate('register')">Register</button>
+          <button class="ghost primary" onclick="navigate('login')">Login</button>
+        </div>
+      </section>
+
+      <!-- Register -->
+      <section id="register" class="page hidden">
+        <h2>Register</h2>
+        <form id="register-form" class="form-grid" autocomplete="off">
+          <label><span>Username</span><input name="username" required minlength="3" /></label>
+          <label><span>Password</span><input name="password" type="password" required minlength="6" /></label>
+          <label><span>Role</span><select name="role"><option value="user">User</option><option value="admin">Admin</option></select></label>
+
+          <div class="form-actions">
+            <button type="submit" class="primary">Create Account</button>
+            <button type="button" class="ghost" onclick="goBack()">Back</button>
+          </div>
+        </form>
+        <div id="register-msg" class="msg"></div>
+      </section>
+
+      <!-- Login -->
+      <section id="login" class="page hidden">
+        <h2>Login</h2>
+        <form id="login-form" class="form-grid" autocomplete="off">
+          <label><span>Username</span><input name="username" required /></label>
+          <label><span>Password</span><input name="password" type="password" required /></label>
+
+          <div class="form-actions">
+            <button type="submit" class="primary">Login</button>
+            <button type="button" class="ghost" onclick="goBack()">Back</button>
+          </div>
+        </form>
+        <div id="login-msg" class="msg"></div>
+      </section>
+
+      <!-- Profile -->
+      <section id="profile" class="page hidden">
+        <h2>Your Profile</h2>
+        <div id="profile-info" class="profile-info"></div>
+
+        <h3>Change Password</h3>
+        <form id="change-pw-form" class="form-grid">
+          <label><span>New password</span><input name="newPassword" type="password" required minlength="6" /></label>
+          <div class="form-actions">
+            <button type="submit" class="primary">Change</button>
+            <button type="button" class="ghost" onclick="goBack()">Back</button>
+          </div>
+        </form>
+        <div id="change-pw-msg" class="msg"></div>
+
+        <div style="margin-top:12px">
+          <button id="logout-btn" class="danger">Logout</button>
+        </div>
+      </section>
+
+      <!-- Admin -->
+      <section id="admin" class="page hidden">
+        <h2>Admin — Manage Users</h2>
+        <div id="admin-msg" class="msg"></div>
+        <div class="table-wrap">
+          <table id="users-table">
+            <thead><tr><th>Username</th><th>Role</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted">Click "Toggle role" to switch between <code>user</code> and <code>admin</code>. Deleting is permanent in this demo.</p>
+      </section>
+
+      <!-- Not found -->
+      <section id="notfound" class="page hidden">
+        <h2>Not Found</h2>
+        <p>The page does not exist.</p>
+        <div class="form-actions"><button onclick="navigate('home')">Back home</button></div>
+      </section>
+
+    </div>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <small>Tip: This demo stores users in <code>localStorage</code> and uses <code>sessionStorage</code> for the session. Not for production.</small>
+      </div>
+    </footer>
+  </div>
+</main>
+
+<script type="module">
+/* Inlined JS: auth logic, with pushState-based navigation and goBack() */
+const STORAGE_KEY = 'daily-login-users';
+const SESSION_KEY = 'daily-login-session';
+
+// hashing utility (Web Crypto SHA-256)
+async function hashPassword(password) {
+  const enc = new TextEncoder();
+  const buf = enc.encode(password);
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// storage helpers
+function loadUsers() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch { return []; }
+}
+function saveUsers(users) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+}
+function saveSession(username) {
+  if (username) sessionStorage.setItem(SESSION_KEY, username);
+  else sessionStorage.removeItem(SESSION_KEY);
+}
+function getSession() {
+  return sessionStorage.getItem(SESSION_KEY);
+}
+
+// bootstrap demo users
+async function bootstrapIfNeeded() {
+  let users = loadUsers();
+  if (users.length === 0) {
+    users.push({ id: crypto.randomUUID(), username: 'admin', passwordHash: await hashPassword('admin123'), role: 'admin' });
+    users.push({ id: crypto.randomUUID(), username: 'alice', passwordHash: await hashPassword('alice123'), role: 'user' });
+    saveUsers(users);
+    console.info('Bootstrap: created demo users (admin / alice).');
+  }
+}
+
+// auth operations
+async function registerUser(username, password, role = 'user') {
+  const users = loadUsers();
+  if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+    throw new Error('Username already taken');
+  }
+  const passwordHash = await hashPassword(password);
+  const user = { id: crypto.randomUUID(), username, passwordHash, role };
+  users.push(user);
+  saveUsers(users);
+  return user;
+}
+async function attemptLogin(username, password) {
+  const users = loadUsers();
+  const user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  if (!user) throw new Error('Invalid username or password');
+  const h = await hashPassword(password);
+  if (h !== user.passwordHash) throw new Error('Invalid username or password');
+  saveSession(user.username);
+  return user;
+}
+function logout() {
+  saveSession(null);
+}
+function currentUser() {
+  const uname = getSession();
+  if (!uname) return null;
+  const users = loadUsers();
+  return users.find(u => u.username === uname) || null;
+}
+function requireRole(role) {
+  const u = currentUser();
+  return u && u.role === role;
+}
+
+// UI & routing (pushState + hash for visibility)
+const pages = ['home','register','login','profile','admin','notfound'];
+
+function showPage(name, push = false) {
+  pages.forEach(p => document.getElementById(p).classList.toggle('hidden', p !== name));
+  renderNav();
+  renderPageContent(name);
+  // Manage URL and history if requested
+  if (push) {
+    history.pushState({ route: name }, '', '#'+name);
+  } else {
+    // ensure URL matches current view (use replaceState on init)
+    history.replaceState({ route: name }, '', '#'+name);
+  }
+}
+
+function navigate(route) {
+  if (!pages.includes(route)) route = 'notfound';
+  showPage(route, true);
+}
+
+function handleHashOrState() {
+  const h = (location.hash.replace('#','')) || 'home';
+  if (h === 'profile' && !getSession()) { showPage('login'); return; }
+  if (h === 'admin' && !requireRole('admin')) { showPage(getSession() ? 'home' : 'login'); return; }
+  showPage(h, false);
+}
+
+function goBack() {
+  // prefer natural browser history if available; otherwise go to home
+  if (history.length > 1) history.back();
+  else navigate('home');
+}
+
+window.addEventListener('popstate', (ev) => {
+  // when user clicks browser back/forward
+  const hash = location.hash.replace('#','') || 'home';
+  handleHashOrState();
+});
+
+function renderNav() {
+  const nav = document.getElementById('nav-links');
+  const u = currentUser();
+  nav.innerHTML = '';
+  if (!u) {
+    // Login and Register as prominent primary buttons
+    const loginBtn = createNavButton('Login', ()=>navigate('login'), 'primary');
+    const regBtn = createNavButton('Register', ()=>navigate('register'), 'primary');
+    nav.append(loginBtn, regBtn);
+  } else {
+    const span = document.createElement('span');
+    span.textContent = `Hi, ${u.username}`;
+    const r = document.createElement('span'); r.className = 'role-badge'; r.textContent = u.role;
+    nav.append(span, r, createNavButton('Profile', ()=>navigate('profile')));
+    if (u.role === 'admin') nav.append(createNavButton('Admin', ()=>navigate('admin')));
+    nav.append(createNavButton('Logout', ()=>{ logout(); navigate('home'); }));
+  }
+}
+
+function createNavButton(text, fn, className = '') {
+  const b = document.createElement('button');
+  b.textContent = text;
+  if (className) b.classList.add(className);
+  b.addEventListener('click', fn);
+  return b;
+}
+
+function renderPageContent(name) {
+  if (name === 'profile') {
+    const info = document.getElementById('profile-info');
+    const u = currentUser();
+    if (!u) { showPage('login'); return; }
+    info.innerHTML = `<p><strong>Username:</strong> ${u.username}</p><p><strong>Role:</strong> ${u.role}</p>`;
+  } else if (name === 'admin') {
+    if (!requireRole('admin')) {
+      document.getElementById('admin-msg').textContent = 'Access denied. Admins only.';
+      return;
+    }
+    document.getElementById('admin-msg').textContent = '';
+    renderUsersTable();
+  }
+}
+
+function renderUsersTable() {
+  const tbody = document.querySelector('#users-table tbody');
+  tbody.innerHTML = '';
+  const users = loadUsers();
+  users.forEach(u => {
+    const tr = document.createElement('tr');
+    const usernameTd = document.createElement('td'); usernameTd.textContent = u.username;
+    const roleTd = document.createElement('td'); roleTd.textContent = u.role;
+    const actionsTd = document.createElement('td');
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.textContent = 'Toggle role';
+    toggleBtn.onclick = () => {
+      if (u.username === currentUser().username) { alert("You can't change your own role."); return; }
+      u.role = (u.role === 'admin') ? 'user' : 'admin';
+      saveUsers(users);
+      renderUsersTable();
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = () => {
+      if (u.username === currentUser().username) { alert("You can't delete yourself."); return; }
+      if (!confirm(`Delete user ${u.username}?`)) return;
+      const filtered = users.filter(x => x.username !== u.username);
+      saveUsers(filtered);
+      renderUsersTable();
+    };
+
+    actionsTd.append(toggleBtn, delBtn);
+    tr.append(usernameTd, roleTd, actionsTd);
+    tbody.appendChild(tr);
+  });
+}
+
+// forms
+function bindForms() {
+  const regForm = document.getElementById('register-form');
+  regForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const username = f.username.value.trim();
+    const password = f.password.value;
+    const role = f.role.value;
+    try {
+      await registerUser(username, password, role);
+      document.getElementById('register-msg').textContent = 'Account created. You can now login.';
+      f.reset();
+      setTimeout(()=>navigate('login'), 800);
+    } catch (err) {
+      document.getElementById('register-msg').textContent = err.message;
+    }
+  });
+
+  const loginForm = document.getElementById('login-form');
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const username = f.username.value.trim();
+    const password = f.password.value;
+    try {
+      await attemptLogin(username, password);
+      document.getElementById('login-msg').textContent = '';
+      f.reset();
+      navigate('profile');
+    } catch (err) {
+      document.getElementById('login-msg').textContent = err.message;
+    }
+  });
+
+  const logoutBtn = document.getElementById('logout-btn');
+  logoutBtn.addEventListener('click', ()=>{ logout(); navigate('home'); });
+
+  const changePwForm = document.getElementById('change-pw-form');
+  changePwForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const u = currentUser();
+    if (!u) { navigate('login'); return; }
+    const newPw = e.target.newPassword.value;
+    const users = loadUsers();
+    const user = users.find(x => x.username === u.username);
+    user.passwordHash = await hashPassword(newPw);
+    saveUsers(users);
+    document.getElementById('change-pw-msg').textContent = 'Password updated.';
+    e.target.reset();
+  });
+}
+
+// Initialization
+(async function init(){
+  await bootstrapIfNeeded();
+  bindForms();
+  // Ensure URL state and view align on load
+  handleHashOrState();
+  renderNav();
+  // If the user uses back/forward buttons, popstate listener above will handle
+})();
+</script>
+</body>
+</html>
+
